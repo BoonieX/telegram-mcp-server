@@ -1,184 +1,214 @@
 # Telegram MCP Server
 
-MCP server for Telegram. Read, search, send, forward messages via AI tools.
+> Model Context Protocol server for Telegram. Let AI read, search, send, and forward your Telegram messages.
 
-## Features
+## Quick Start
 
-- **List chats** — enumerate conversations, groups, channels
-- **Read messages** — fetch message history with pagination
-- **Search messages** — full-text search across all chats
-- **Send messages** — post to any chat by ID or username
-- **Forward messages** — relay between chats
-- **User info** — get current authenticated account
+```bash
+# Install dependencies
+npm install
+
+# Configure environment
+cp .env.example .env
+# Edit .env with your Telegram API credentials
+
+# Authenticate (first time only)
+npm run auth
+
+# Build and run
+npm run build
+npm start
+```
+
+## What It Does
+
+This MCP server exposes Telegram as a set of tools that any MCP-compatible AI client can use:
+
+| Tool | Description |
+|------|-------------|
+| `telegram_list_chats` | List all your conversations, groups, and channels |
+| `telegram_get_me` | Get info about the authenticated account |
+| `telegram_read_messages` | Read message history from any chat |
+| `telegram_search_messages` | Search messages across all chats |
+| `telegram_send_message` | Send a message to any chat |
+| `telegram_forward_message` | Forward a message between chats |
 
 ## Prerequisites
 
-- Node.js >= 18
-- Telegram API credentials ([my.telegram.org](https://my.telegram.org))
-
-## Installation
-
-```bash
-npm install
-```
+- **Node.js 18+**
+- **Telegram API credentials** — Get them at [my.telegram.org](https://my.telegram.org):
+  1. Log in with your phone number
+  2. Go to **API Development Tools**
+  3. Create an application
+  4. Copy `api_id` and `api_hash`
 
 ## Configuration
 
-Create `.env` from example:
+Edit `.env` with your credentials:
 
-```bash
-cp .env.example .env
+```env
+API_ID=12345678
+API_HASH=your_api_hash_here
+SESSION_STRING=
 ```
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `API_ID` | Yes | Telegram API ID from my.telegram.org |
-| `API_HASH` | Yes | Telegram API hash from my.telegram.org |
-| `SESSION_STRING` | Yes | Session string (obtained after auth) |
-| `PORT` | No | MCP server port (default: 3000) |
+> **Note:** `SESSION_STRING` is generated automatically when you run `npm run auth`.
 
-### First-time Auth
+## Authentication
+
+First-time setup requires interactive login:
 
 ```bash
 npm run auth
 ```
 
-Follow prompts:
-1. Enter phone number (with country code)
-2. Enter auth code from Telegram
-3. Enter 2FA password (if enabled)
+You'll be prompted for:
+1. Phone number (with country code, e.g. `+628123456789`)
+2. Auth code (sent to your Telegram app)
+3. 2FA password (if enabled)
 
-Session string saved to `.env` automatically.
+On success, your session is saved to `.env` automatically.
 
-## Usage
+## Running
 
-### Build
+### Production
 
 ```bash
 npm run build
-```
-
-### Start Server
-
-```bash
 npm start
 ```
 
-### Development
+### Development (with hot reload)
 
 ```bash
 npm run dev
 ```
 
-## MCP Tools
+## Tool Reference
 
 ### `telegram_list_chats`
 
 List all chats (conversations, groups, channels).
 
-| Param | Type | Default | Description |
-|-------|------|---------|-------------|
-| `limit` | number | 100 | Max chats to return |
+```
+Parameters:
+  limit (number, optional, default: 100)
+    Maximum number of chats to return
+```
 
 ### `telegram_get_me`
 
-Get current user info (no params).
+Get current authenticated user info. No parameters required.
 
-Returns: `id`, `firstName`, `lastName`, `username`, `phone`
+**Returns:** `id`, `firstName`, `lastName`, `username`, `phone`
 
 ### `telegram_read_messages`
 
-Read messages from a chat.
+Read messages from a specific chat.
 
-| Param | Type | Default | Description |
-|-------|------|---------|-------------|
-| `chat_id` | string | required | Chat ID or username (e.g., `@channel`) |
-| `limit` | number | 20 | Messages to fetch |
-| `offset_id` | number | — | Start from message ID (pagination) |
+```
+Parameters:
+  chat_id (string, required)
+    Chat ID or username (e.g., "@channel", "123456789")
+
+  limit (number, optional, default: 20)
+    Number of messages to fetch
+
+  offset_id (number, optional)
+    Message ID to start from (for pagination)
+```
 
 ### `telegram_search_messages`
 
-Search messages across all chats.
+Search messages across all your Telegram chats.
 
-| Param | Type | Default | Description |
-|-------|------|---------|-------------|
-| `query` | string | required | Search query |
-| `limit` | number | 20 | Max results |
+```
+Parameters:
+  query (string, required)
+    Search query
+
+  limit (number, optional, default: 20)
+    Maximum number of results
+```
 
 ### `telegram_send_message`
 
-Send a message to a chat.
+Send a message to any chat.
 
-| Param | Type | Default | Description |
-|-------|------|---------|-------------|
-| `chat_id` | string | required | Chat ID or username |
-| `text` | string | required | Message text |
+```
+Parameters:
+  chat_id (string, required)
+    Chat ID or username
+
+  text (string, required)
+    Message text to send
+```
 
 ### `telegram_forward_message`
 
-Forward a message between chats.
-
-| Param | Type | Default | Description |
-|-------|------|---------|-------------|
-| `to_chat_id` | string | required | Target chat |
-| `from_chat_id` | string | required | Source chat |
-| `message_id` | number | required | Message ID to forward |
-
-## Architecture
+Forward a message from one chat to another.
 
 ```
-src/
-├── index.ts              # MCP server entry (stdio transport)
-├── auth.ts               # First-time auth helper
-├── telegram-client.ts    # Telegram client wrapper
-└── tools/
-    ├── index.ts          # Tool registry
-    ├── list.ts           # list_chats, get_me
-    ├── read.ts           # read_messages, search_messages
-    └── send.ts           # send_message, forward_message
+Parameters:
+  to_chat_id (string, required)
+    Target chat ID or username
+
+  from_chat_id (string, required)
+    Source chat ID or username
+
+  message_id (number, required)
+    Message ID to forward
 ```
 
-## Dependencies
+## Example: Connect to Claude Desktop
+
+Add to your Claude Desktop config (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "telegram": {
+      "command": "node",
+      "args": ["path/to/telegram-mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+## Project Structure
+
+```
+telegram-mcp/
+├── src/
+│   ├── index.ts              # MCP server entry (stdio transport)
+│   ├── auth.ts               # First-time authentication helper
+│   ├── telegram-client.ts    # Telegram client wrapper
+│   └── tools/
+│       ├── index.ts          # Tool registry
+│       ├── list.ts           # list_chats, get_me
+│       ├── read.ts           # read_messages, search_messages
+│       └── send.ts           # send_message, forward_message
+├── .env.example              # Environment template
+├── package.json
+└── tsconfig.json
+```
+
+## Tech Stack
 
 | Package | Purpose |
 |---------|---------|
 | `@modelcontextprotocol/sdk` | MCP protocol implementation |
 | `telegram` | Telegram client (MTProto) |
 | `zod` | Input validation |
-| `dotenv` | Environment config |
+| `dotenv` | Environment configuration |
 
-## Scripts
+## Contributing
 
-| Script | Command | Description |
-|--------|---------|-------------|
-| `build` | `tsc` | Compile TypeScript |
-| `start` | `node dist/index.js` | Run production server |
-| `auth` | `node dist/auth.js` | First-time Telegram auth |
-| `dev` | `tsx src/index.ts` | Run development server |
-
-## Revert Guide
-
-Each feature is a separate commit. Revert any part:
-
-```bash
-# Revert send tools
-git revert 4a6df76
-
-# Revert read tools
-git revert 9c01c40
-
-# Revert list tools
-git revert 90e4a43
-
-# Revert MCP entry
-git revert 64420c9
-
-# Revert auth helper
-git revert 4f9c188
-
-# Revert telegram client
-git revert 8382fac
-```
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/my-feature`)
+3. Commit your changes (`git commit -m 'Add my feature'`)
+4. Push to the branch (`git push origin feature/my-feature`)
+5. Open a Pull Request
 
 ## License
 
